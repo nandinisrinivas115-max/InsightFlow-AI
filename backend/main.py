@@ -14,22 +14,51 @@ app = FastAPI(
     version="1.0.0"
 )
 
+
+from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+from uuid import uuid4
+
+from document_processor import extract_pdf_text
+from ai_engine import ask_gemini, summarize_document
+
+
+app = FastAPI(
+    title="InsightFlow AI",
+    description="AI-powered Business Document Intelligence Platform",
+    version="1.0.0"
+)
+
+
+# CORS Configuration
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[
+        "http://localhost:5173",
+        "https://insight-flow-ai-beige-rho.vercel.app"
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+
+# Temporary document storage
 documents = {}
 
+
+# Request Models
 class QuestionRequest(BaseModel):
     document_id: str
     question: str
+
+
 class SummaryRequest(BaseModel):
     document_id: str
 
+
+# Home Route
 @app.get("/")
 def home():
     return {
@@ -37,6 +66,8 @@ def home():
         "status": "Backend is running"
     }
 
+
+# Health Check
 @app.get("/health")
 def health_check():
     return {
@@ -44,8 +75,11 @@ def health_check():
         "application": "InsightFlow AI"
     }
 
+
+# Upload PDF
 @app.post("/upload-pdf")
 async def upload_pdf(file: UploadFile = File(...)):
+
     if not file.filename.lower().endswith(".pdf"):
         raise HTTPException(
             status_code=400,
@@ -93,14 +127,18 @@ async def upload_pdf(file: UploadFile = File(...)):
 
     except HTTPException:
         raise
+
     except Exception:
         raise HTTPException(
             status_code=400,
             detail="Could not process this PDF."
         )
 
+
+# Ask Questions About PDF
 @app.post("/ask")
 def ask_question(request: QuestionRequest):
+
     document_text = documents.get(request.document_id)
 
     if document_text is None:
@@ -116,7 +154,10 @@ def ask_question(request: QuestionRequest):
         )
 
     try:
-        answer = ask_gemini(request.question, document_text)
+        answer = ask_gemini(
+            request.question,
+            document_text
+        )
 
         return {
             "question": request.question,
@@ -128,8 +169,12 @@ def ask_question(request: QuestionRequest):
             status_code=502,
             detail="AI service is temporarily unavailable. Please try again."
         )
+
+
+# Summarize PDF
 @app.post("/summarize")
 def summarize(request: SummaryRequest):
+
     document_text = documents.get(request.document_id)
 
     if document_text is None:
