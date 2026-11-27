@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from uuid import uuid4
 
 from document_processor import extract_pdf_text
-from ai_engine import ask_gemini
+from ai_engine import ask_gemini, summarize_document
 
 app = FastAPI(
     title="InsightFlow AI",
@@ -27,6 +27,8 @@ documents = {}
 class QuestionRequest(BaseModel):
     document_id: str
     question: str
+class SummaryRequest(BaseModel):
+    document_id: str
 
 @app.get("/")
 def home():
@@ -125,4 +127,27 @@ def ask_question(request: QuestionRequest):
         raise HTTPException(
             status_code=502,
             detail="AI service is temporarily unavailable. Please try again."
+        )
+@app.post("/summarize")
+def summarize(request: SummaryRequest):
+    document_text = documents.get(request.document_id)
+
+    if document_text is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Document not found. Please upload the PDF again."
+        )
+
+    try:
+        summary = summarize_document(document_text)
+
+        return {
+            "document_id": request.document_id,
+            "summary": summary
+        }
+
+    except Exception:
+        raise HTTPException(
+            status_code=502,
+            detail="AI summarization service is temporarily unavailable."
         )

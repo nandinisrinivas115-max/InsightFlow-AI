@@ -36,3 +36,38 @@ def ask_gemini(question: str, document_text: str):
     )
 
     return response.text
+
+
+def summarize_document(document_text: str):
+    prompt = f"""
+    You are InsightFlow AI, an expert business document analyst.
+
+    Analyze the supplied document and create a professional summary.
+
+    Structure your response using these sections:
+
+    1. EXECUTIVE SUMMARY
+    Give a concise overview of the document.
+
+    2. KEY TOPICS
+    List the most important topics discussed.
+
+    3. IMPORTANT FINDINGS
+    Highlight significant facts, figures, and observations.
+
+    4. CONCLUSION
+    Explain the main takeaway from the document.
+
+    Use ONLY information from the supplied document.
+    Do not invent facts or figures.
+
+    DOCUMENT:
+    {document_text}
+    """
+
+    response = client.models.generate_content(
+        model=MODEL,
+        contents=prompt
+    )
+
+    return response.text
